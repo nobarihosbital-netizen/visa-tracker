@@ -1,5 +1,5 @@
 /* Service Worker: يخلي التطبيق يفتح من غير نت */
-const VERSION = 'visa-v4';
+const VERSION = 'visa-v5';
 const SHELL = ['./', './index.html', './main.js', './main.css', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png'];
 
 self.addEventListener('install', (event) => {
@@ -17,28 +17,15 @@ self.addEventListener('fetch', (event) => {
     if (req.method !== 'GET') return;
     const url = new URL(req.url);
     if (url.origin !== self.location.origin) return;
-    if (req.mode === 'navigate') {
-        event.respondWith(
-            fetch(req)
-                .then((res) => {
-                    const copy = res.clone();
-                    caches.open(VERSION).then((c) => c.put('./index.html', copy)).catch(() => {});
-                    return res;
-                })
-                .catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
-        );
-        return;
-    }
     event.respondWith(
-        caches.match(req).then((hit) => {
-            if (hit) return hit;
-            return fetch(req).then((res) => {
-                if (res.ok) {
+        fetch(req)
+            .then((res) => {
+                if (res && res.ok) {
                     const copy = res.clone();
                     caches.open(VERSION).then((c) => c.put(req, copy)).catch(() => {});
                 }
                 return res;
-            }).catch(() => hit);
-        })
+            })
+            .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
     );
 });
