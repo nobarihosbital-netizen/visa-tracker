@@ -1,9 +1,13 @@
 /* Service Worker: يخلي التطبيق يفتح من غير نت */
-const VERSION = 'visa-mxxbrlrm';
+const VERSION = 'visa-mxxbxesd';
 const SHELL = ['./', './index.html', './main.js', './main.css', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png'];
 
 self.addEventListener('install', (event) => {
-    event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+    event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(SHELL)));
+});
+
+self.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -17,8 +21,10 @@ self.addEventListener('fetch', (event) => {
     if (req.method !== 'GET') return;
     const url = new URL(req.url);
     if (url.origin !== self.location.origin) return;
+    const isDoc = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
+    const net = isDoc ? fetch(req, { cache: 'no-store' }) : fetch(req);
     event.respondWith(
-        fetch(req)
+        net
             .then((res) => {
                 if (res && res.ok) {
                     const copy = res.clone();
